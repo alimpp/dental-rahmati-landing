@@ -41,12 +41,20 @@ async function fetchArticles(base: string) {
 export default defineSitemapEventHandler(async () => {
   const config = useRuntimeConfig()
   const apiBase = String(config.public.apiBase || 'http://localhost:4000/api')
-  const [articles, guides, services, portfolio] = await Promise.all([
+  const [articles, services, portfolio] = await Promise.all([
     fetchArticles(apiBase),
-    fetchList(apiBase, '/guides'),
     fetchList(apiBase, '/services'),
     fetchList(apiBase, '/portfolio'),
   ])
+
+  const karajPages = [
+    { loc: '/karaj', changefreq: 'weekly' as const, priority: 0.95 },
+    { loc: '/karaj/implant-digital', changefreq: 'weekly' as const, priority: 0.95 },
+    { loc: '/karaj/laminate', changefreq: 'weekly' as const, priority: 0.95 },
+    { loc: '/karaj/composite', changefreq: 'weekly' as const, priority: 0.9 },
+    { loc: '/karaj/digital-dentistry', changefreq: 'weekly' as const, priority: 0.95 },
+    { loc: '/karaj/smile-design', changefreq: 'weekly' as const, priority: 0.9 },
+  ]
 
   return [
     { loc: '/', changefreq: 'daily', priority: 1 },
@@ -54,23 +62,16 @@ export default defineSitemapEventHandler(async () => {
     { loc: '/practice-areas', changefreq: 'weekly', priority: 0.95 },
     { loc: '/articles', changefreq: 'daily', priority: 0.9 },
     { loc: '/clinic', changefreq: 'monthly', priority: 0.8 },
-    { loc: '/guides', changefreq: 'weekly', priority: 0.8 },
     { loc: '/portfolio', changefreq: 'weekly', priority: 0.75 },
     { loc: '/contact', changefreq: 'monthly', priority: 0.8 },
     { loc: '/consultation', changefreq: 'weekly', priority: 0.9 },
+    ...karajPages,
     ...articles
       .filter((item) => item.slug)
       .map((item) => ({
         loc: `/articles/${item.slug}`,
         changefreq: 'weekly' as const,
         priority: 0.7,
-      })),
-    ...guides
-      .filter((item) => item.slug)
-      .map((item) => ({
-        loc: `/guides/${item.slug}`,
-        changefreq: 'monthly' as const,
-        priority: 0.6,
       })),
     ...portfolio
       .filter((item) => item.slug)

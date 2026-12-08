@@ -122,6 +122,17 @@ export interface TDashboard {
 
 export type VisitReportRange = 'daily' | 'weekly' | 'monthly'
 
+export interface TVisitClientCount {
+  key: string
+  count: number
+}
+
+export interface TVisitClientBreakdown {
+  devices: TVisitClientCount[]
+  os: TVisitClientCount[]
+  browsers: TVisitClientCount[]
+}
+
 export interface TVisitReport {
   range: VisitReportRange
   totals: {
@@ -133,6 +144,7 @@ export interface TVisitReport {
   }
   series: TDashboardPoint[]
   pages: TDashboardPath[]
+  breakdown?: TVisitClientBreakdown
   note?: string
 }
 
@@ -144,6 +156,12 @@ export interface TVisitDayHit {
   at: string
   time: string
   timeShort: string
+  device?: string
+  deviceLabel?: string
+  os?: string
+  browser?: string
+  browserVersion?: string
+  browserLabel?: string
 }
 
 export interface TVisitDayDetail {
@@ -153,6 +171,7 @@ export interface TVisitDayDetail {
   to: string
   label: string
   total: number
+  breakdown?: TVisitClientBreakdown
   visits: TVisitDayHit[]
 }
 

@@ -19,9 +19,24 @@ export class ArticleService implements OnModuleInit {
   async onModuleInit() {
     try {
       await this.seedMissingOnly();
+      await this.stripImageSections();
     } catch (error) {
       console.error('[ArticleService] seed failed', error);
       throw error;
+    }
+  }
+
+  /** Drop legacy in-article image blocks (keep text/list/links). */
+  private async stripImageSections() {
+    const rows = await this.articleRepository.find();
+    for (const row of rows) {
+      if (!Array.isArray(row.sections)) continue;
+      const next = row.sections.filter(
+        (section) => section && section.type !== 'image',
+      );
+      if (next.length === row.sections.length) continue;
+      row.sections = next.length ? next : null;
+      await this.articleRepository.save(row);
     }
   }
 
@@ -129,6 +144,14 @@ export class ArticleService implements OnModuleInit {
     return article;
   }
 
+  private withoutImageSections(
+    sections: CreateArticleDto['sections'] | UpdateArticleDto['sections'] | null | undefined,
+  ) {
+    if (!Array.isArray(sections)) return sections ?? null;
+    const next = sections.filter((section) => section?.type !== 'image');
+    return next.length ? next : null;
+  }
+
   async create(dto: CreateArticleDto) {
     const article = this.articleRepository.create({
       ...dto,
@@ -136,7 +159,7 @@ export class ArticleService implements OnModuleInit {
       featured: dto.featured ?? false,
       sort: dto.sort ?? 0,
       isActive: dto.isActive ?? true,
-      sections: dto.sections ?? null,
+      sections: this.withoutImageSections(dto.sections),
       publishedAt: dto.publishedAt ? new Date(dto.publishedAt) : new Date(),
     });
     return this.articleRepository.save(article);
@@ -146,6 +169,10 @@ export class ArticleService implements OnModuleInit {
     const article = await this.findOne(id);
     Object.assign(article, {
       ...dto,
+      sections:
+        dto.sections === undefined
+          ? article.sections
+          : this.withoutImageSections(dto.sections),
       publishedAt:
         dto.publishedAt === undefined
           ? article.publishedAt

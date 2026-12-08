@@ -17,7 +17,7 @@ export default defineNuxtConfig({
         {
           name: 'keywords',
           content:
-            'دندان پزشکی دیجیتال, ایمپلنت دیجیتال, خدمات دندان پزشکی دیجیتال, دکتر امیر رحمتی, دندان پزشکی در کرج, ایمپلنت, لمینت, کامپوزیت',
+            'دندان پزشکی دیجیتال کرج, ایمپلنت دیجیتال کرج, ایمپلنت کرج, لمینت دندان کرج, کامپوزیت ونیر کرج, طراحی لبخند کرج, دکتر امیر رحمتی, دندانپزشک جهانشهر',
         },
         { name: 'geo.region', content: 'IR-30' },
         { name: 'geo.placename', content: 'کرج' },
@@ -58,8 +58,10 @@ export default defineNuxtConfig({
     // Admin is cookie-auth + client modules; SSR on refresh caused 500s on some pages.
     '/admin/**': { ssr: false, robots: false },
     '/admin/login': { ssr: false, robots: false },
-    '/team': { redirect: '/guides' },
-    '/team/**': { redirect: '/guides' },
+    '/team': { redirect: '/articles' },
+    '/team/**': { redirect: '/articles' },
+    '/guides': { redirect: '/articles' },
+    '/guides/**': { redirect: '/articles' },
     '/catalog': { redirect: '/articles' },
     '/catalog/**': { redirect: '/articles' },
     '/offers': { redirect: '/' },
@@ -79,6 +81,8 @@ export default defineNuxtConfig({
         process.env.NUXT_PUBLIC_SITE_URL
         || process.env.NUXT_SITE_URL
         || 'https://dramirrahmati.com',
+      /** Set on Liara: NUXT_PUBLIC_GOOGLE_SITE_VERIFICATION=token from Search Console */
+      googleSiteVerification: process.env.NUXT_PUBLIC_GOOGLE_SITE_VERIFICATION || '',
     },
   },
   vite: {

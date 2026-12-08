@@ -4,7 +4,6 @@ import { unwrapList } from '~/modules/admin/utils'
 import {
   clinicHourlySlots,
   formatJalaliDate,
-  isClinicWorkIso,
   toIsoDate,
 } from '~/utils/jalali'
 
@@ -34,26 +33,38 @@ const items = ref<SlotRow[]>([])
 const error = ref('')
 const saving = ref(false)
 const filterDate = ref('')
+const multiDay = ref(false)
 
 const presets = clinicHourlySlots()
 
 const form = reactive({
-  date: nextWorkDay(),
+  date: toIsoDate(),
+  endDate: toIsoDate(),
   startTime: '12:30',
   endTime: '13:30',
 })
 
 const draftRanges = ref<{ startTime: string, endTime: string }[]>([])
 
-function nextWorkDay(from = new Date()): string {
-  const d = new Date(from)
-  for (let i = 0; i < 14; i += 1) {
-    const iso = toIsoDate(d)
-    if (isClinicWorkIso(iso)) return iso
-    d.setDate(d.getDate() + 1)
+function eachIsoDay(from: string, to: string): string[] {
+  const start = new Date(`${from.slice(0, 10)}T12:00:00`)
+  const end = new Date(`${to.slice(0, 10)}T12:00:00`)
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return []
+  if (end < start) return []
+  const days: string[] = []
+  const cursor = new Date(start)
+  // Cap to 31 days to avoid accidental huge creates
+  while (cursor <= end && days.length < 31) {
+    days.push(toIsoDate(cursor))
+    cursor.setDate(cursor.getDate() + 1)
   }
-  return toIsoDate()
+  return days
 }
+
+const targetDates = computed(() => {
+  if (!multiDay.value) return form.date ? [form.date] : []
+  return eachIsoDay(form.date, form.endDate || form.date)
+})
 
 const grouped = computed(() => {
   const map = new Map<string, SlotRow[]>()
@@ -133,12 +144,9 @@ function removeDraft(index: number) {
 }
 
 async function saveBulk() {
-  if (!form.date) {
+  const dates = targetDates.value
+  if (!dates.length) {
     error.value = 'تاریخ را انتخاب کنید'
-    return
-  }
-  if (!isClinicWorkIso(form.date)) {
-    error.value = 'فقط یکشنبه، سه‌شنبه و پنج‌شنبه قابل انتخاب است'
     return
   }
   if (!draftRanges.value.length) {
@@ -148,17 +156,30 @@ async function saveBulk() {
   saving.value = true
   error.value = ''
   try {
-    const response = await adminModule.service.createItem('/appointments/slots/bulk', {
-      date: form.date,
-      slots: draftRanges.value,
-    })
-    saving.value = false
-    if (!response.success) {
-      error.value = response.message
-      return
+    let total = 0
+    for (const date of dates) {
+      const response = await adminModule.service.createItem('/appointments/slots/bulk', {
+        date,
+        slots: draftRanges.value,
+      })
+      if (!response.success) {
+        error.value = response.message || `خطا در ثبت نوبت برای ${formatJalaliDate(date)}`
+        saving.value = false
+        await load()
+        return
+      }
+      const created = Array.isArray(response.data) ? response.data.length : draftRanges.value.length
+      total += created
     }
     draftRanges.value = []
     await load()
+    if (dates.length > 1) {
+      error.value = ''
+    }
+    saving.value = false
+    if (total > 0) {
+      // soft success via clearing error; keep UI quiet
+    }
   }
   catch (err) {
     saving.value = false
@@ -191,6 +212,15 @@ async function remove(item: SlotRow) {
   }
   await load()
 }
+
+const saveLabel = computed(() => {
+  if (saving.value) return 'در حال ذخیره…'
+  const days = targetDates.value.length
+  const slots = draftRanges.value.length
+  if (!slots) return 'ثبت نوبت'
+  if (days <= 1) return `ثبت ${slots} نوبت برای این روز`
+  return `ثبت ${slots} نوبت برای ${days} روز`
+})
 </script>
 
 <template>
@@ -215,21 +245,36 @@ async function remove(item: SlotRow) {
             تعریف نوبت
           </p>
           <h2 class="mt-1 text-base font-bold text-ink sm:text-lg">
-            بازه‌های خالی یک روز کاری
+            بازه‌های خالی برای هر روز
           </h2>
           <p class="mt-1 text-[13px] text-ink-muted">
-            یکشنبه / سه‌شنبه / پنج‌شنبه · ۱۲:۳۰ تا ۲۲:۰۰ · هر ساعت
+            همه روزهای هفته · ۱۲:۳۰ تا ۲۲:۰۰ · امکان ثبت چندروزه
           </p>
         </div>
+        <label class="inline-flex cursor-pointer items-center gap-2 rounded-full bg-green-soft/70 px-3 py-1.5 text-[12px] font-medium text-green-deep ring-1 ring-green-deep/15">
+          <input
+            v-model="multiDay"
+            type="checkbox"
+            class="size-4 rounded border-mist text-green-deep focus:ring-0"
+          >
+          چند روز با هم
+        </label>
       </div>
 
       <div class="mt-5 grid gap-4 lg:grid-cols-12">
-        <div class="lg:col-span-4">
+        <div class="space-y-3 lg:col-span-4">
           <AdminJalaliDatePicker
             v-model="form.date"
-            work-days-only
-            label="تاریخ شمسی"
+            :label="multiDay ? 'از تاریخ' : 'تاریخ شمسی'"
           />
+          <AdminJalaliDatePicker
+            v-if="multiDay"
+            v-model="form.endDate"
+            label="تا تاریخ"
+          />
+          <p v-if="multiDay" class="text-[11px] text-ink-muted">
+            {{ targetDates.length }} روز انتخاب شده (حداکثر ۳۱ روز)
+          </p>
         </div>
         <div class="lg:col-span-8">
           <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -285,10 +330,10 @@ async function remove(item: SlotRow) {
       <button
         type="button"
         class="mt-5 inline-flex w-full items-center justify-center rounded-2xl bg-green-deep px-5 py-3 text-sm font-semibold text-on-primary transition hover:opacity-90 disabled:opacity-50 sm:w-auto"
-        :disabled="saving || !draftRanges.length"
+        :disabled="saving || !draftRanges.length || !targetDates.length"
         @click="saveBulk"
       >
-        {{ saving ? 'در حال ذخیره…' : `ثبت ${draftRanges.length || ''} نوبت برای این روز` }}
+        {{ saveLabel }}
       </button>
     </section>
 

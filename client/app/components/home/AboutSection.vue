@@ -377,11 +377,11 @@ const roleParts = profile.roles.split('|').map((part) => part.trim())
           رزرو نوبت
         </NuxtLink>
         <NuxtLink
-          to="/guides"
+          to="/articles"
           class="reveal-item reveal-item-slide inline-flex items-center rounded-xl px-5 py-3 text-sm font-medium text-ink ring-1 ring-mist-deep transition hover:bg-mist"
           style="--reveal-i: 1"
         >
-          راهنماهای مراقبت
+          مقالات آموزشی
         </NuxtLink>
         <NuxtLink
           to="/contact"

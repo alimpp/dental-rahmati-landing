@@ -1,44 +1,22 @@
 <template>
   <div>
-    <SiteReveal variant="fade" delay="0ms">
-      <BannerSlider />
-    </SiteReveal>
-    <SiteReveal variant="soft" delay="40ms">
-      <PromisesSection />
-    </SiteReveal>
-    <SiteReveal variant="up" delay="40ms">
-      <ServicesSection />
-    </SiteReveal>
-    <SiteReveal variant="fade" delay="30ms">
-      <ClinicInviteSection />
-    </SiteReveal>
+    <BannerSlider />
+    <PromisesSection />
+    <ServicesSection />
+    <HomeLocalServicesBand />
+    <ClinicInviteSection />
     <!-- Instagram section hidden for now — restore when requested
     <SiteReveal variant="zoom" delay="20ms">
       <HomeInstagramSection />
     </SiteReveal>
     -->
-    <SiteReveal variant="fade" delay="30ms">
-      <HomeStatsStrip />
-    </SiteReveal>
-    <SiteReveal variant="up" delay="40ms">
-      <HomeCasePathSection />
-    </SiteReveal>
-    <SiteReveal variant="soft" delay="40ms">
-      <TestimonialsSection />
-    </SiteReveal>
-
-    <SiteReveal variant="up" delay="0ms">
-      <ArticlesPreview />
-    </SiteReveal>
-    <SiteReveal variant="up" delay="40ms">
-      <HomeAboutSection />
-    </SiteReveal>
-    <SiteReveal variant="soft" delay="0ms">
-      <HomeContactSection />
-    </SiteReveal>
-    <SiteReveal variant="fade" delay="40ms">
-      <HomeCtaBand />
-    </SiteReveal>
+    <HomeStatsStrip />
+    <HomeCasePathSection />
+    <TestimonialsSection />
+    <ArticlesPreview />
+    <HomeAboutSection />
+    <HomeContactSection />
+    <HomeCtaBand />
   </div>
 </template>
 
@@ -52,6 +30,7 @@ import HomeContactSection from '~/components/home/ContactSection.vue'
 import ArticlesPreview from '~/modules/article/components/ArticlesPreview.vue'
 import TestimonialsSection from '~/modules/testimonial/components/TestimonialsSection.vue'
 import ClinicInviteSection from '~/components/clinic/ClinicInviteSection.vue'
+import HomeLocalServicesBand from '~/components/home/LocalServicesBand.vue'
 import { SEO_HOME, SEO_KEYWORD_STRING } from '~/data/seo'
 
 usePageSeo({

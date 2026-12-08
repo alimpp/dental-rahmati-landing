@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { adminModule } from '~/modules'
 import type {
+  TVisitClientBreakdown,
+  TVisitClientCount,
   TVisitDayDetail,
   TVisitReport,
   VisitReportRange,
@@ -125,6 +127,25 @@ const maxPageVisits = computed(() =>
 )
 
 const showDayColumn = computed(() => range.value !== 'daily')
+
+const periodBreakdown = computed(() => data.value?.breakdown)
+
+function topShare(items: TVisitClientCount[] | undefined, total: number) {
+  if (!items?.length || total <= 0) return []
+  return items.slice(0, 6).map((item) => ({
+    ...item,
+    pct: Math.round((item.count / total) * 100),
+  }))
+}
+
+function breakdownBlocks(breakdown: TVisitClientBreakdown | null | undefined, total: number) {
+  if (!breakdown || total <= 0) return []
+  return [
+    { title: 'نوع دستگاه', items: topShare(breakdown.devices, total) },
+    { title: 'سیستم‌عامل', items: topShare(breakdown.os, total) },
+    { title: 'مرورگر', items: topShare(breakdown.browsers, total) },
+  ].filter((block) => block.items.length)
+}
 </script>
 
 <template>
@@ -134,7 +155,7 @@ const showDayColumn = computed(() => range.value !== 'daily')
         <p class="text-sm font-medium text-ink">گزارش بازدید صفحات</p>
         <p class="mt-0.5 text-[12px] text-ink-muted">
           {{ data?.note || 'هر دستگاه در هر صفحه، حداکثر یک‌بار در روز شمارش می‌شود.' }}
-          برای دیدن ساعت دقیق، روی هر روز در جدول زمانی کلیک کنید.
+          روی هر روز کلیک کنید تا ساعت، نوع دستگاه، سیستم‌عامل و مرورگر را ببینید.
         </p>
       </div>
       <AdminSelect
@@ -168,7 +189,7 @@ const showDayColumn = computed(() => range.value !== 'daily')
       <section class="rounded-2xl border border-mist bg-white p-4 sm:p-5 xl:col-span-2">
         <div class="mb-3 flex items-center justify-between gap-2">
           <h2 class="font-semibold text-ink">جدول زمانی</h2>
-          <p class="text-[11px] text-ink-muted">کلیک = ساعت‌ها</p>
+          <p class="text-[11px] text-ink-muted">کلیک = جزئیات دستگاه</p>
         </div>
         <div class="max-h-72 space-y-2 overflow-y-auto pe-1">
           <button
@@ -185,6 +206,42 @@ const showDayColumn = computed(() => range.value !== 'daily')
         </div>
       </section>
     </div>
+
+    <section
+      v-if="periodBreakdown && (data?.totals.visits ?? 0) > 0"
+      class="rounded-2xl border border-mist bg-white p-4 sm:p-5"
+    >
+      <div class="mb-4">
+        <h2 class="font-semibold text-ink">دستگاه‌ها و مرورگرها</h2>
+        <p class="text-[11px] text-ink-muted">تفکیک بازدیدهای یکتای این دوره</p>
+      </div>
+      <div class="grid gap-4 md:grid-cols-3">
+        <div
+          v-for="block in breakdownBlocks(periodBreakdown, data?.totals.visits ?? 0)"
+          :key="block.title"
+          class="rounded-2xl bg-[#f8fafc] p-3 ring-1 ring-mist/80"
+        >
+          <p class="mb-3 text-[12px] font-medium text-ink">{{ block.title }}</p>
+          <ul class="space-y-2.5">
+            <li v-for="item in block.items" :key="`${block.title}-${item.key}`">
+              <div class="mb-1 flex items-center justify-between gap-2 text-[12px]">
+                <span class="truncate text-ink">{{ item.key }}</span>
+                <span class="shrink-0 tabular-nums text-ink-muted">
+                  {{ fa(item.count) }}
+                  <span class="text-[10px]">(٪{{ fa(item.pct) }})</span>
+                </span>
+              </div>
+              <div class="h-1.5 overflow-hidden rounded-full bg-mist">
+                <div
+                  class="h-full rounded-full bg-green-deep"
+                  :style="{ width: `${Math.max(6, item.pct)}%` }"
+                />
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
 
     <section class="rounded-2xl border border-mist bg-white p-4 sm:p-5">
       <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -233,17 +290,39 @@ const showDayColumn = computed(() => range.value !== 'daily')
 
     <AdminModal
       :open="detailOpen"
-      :title="`ساعت بازدید — ${detailTitle}`"
+      :title="`جزئیات بازدید — ${detailTitle}`"
       @close="closeDetail"
     >
       <p v-if="detailLoading" class="py-8 text-center text-sm text-ink-muted">
-        در حال بارگذاری ساعت‌ها…
+        در حال بارگذاری جزئیات…
       </p>
       <p v-else-if="detailError" class="text-sm text-red-600">{{ detailError }}</p>
       <template v-else-if="detail">
-        <p class="mb-4 text-[13px] text-ink-muted">
-          {{ fa(detail.total) }} بازدید یکتا در این بازه — هر ردیف زمان ثبت همان دستگاه روی همان صفحه است.
+        <p class="mb-3 text-[13px] text-ink-muted">
+          {{ fa(detail.total) }} بازدید یکتا — ساعت، دستگاه، سیستم‌عامل و مرورگر هر بازدید.
         </p>
+
+        <div
+          v-if="breakdownBlocks(detail.breakdown, detail.total).length"
+          class="mb-4 grid gap-2 sm:grid-cols-3"
+        >
+          <div
+            v-for="block in breakdownBlocks(detail.breakdown, detail.total)"
+            :key="`detail-${block.title}`"
+            class="rounded-xl bg-[#f8fafc] px-3 py-2 ring-1 ring-mist/70"
+          >
+            <p class="mb-1.5 text-[11px] font-medium text-ink-muted">{{ block.title }}</p>
+            <p
+              v-for="item in block.items.slice(0, 3)"
+              :key="`d-${block.title}-${item.key}`"
+              class="flex items-center justify-between gap-2 text-[12px] text-ink"
+            >
+              <span class="truncate">{{ item.key }}</span>
+              <span class="shrink-0 tabular-nums text-ink-muted">{{ fa(item.count) }}</span>
+            </p>
+          </div>
+        </div>
+
         <div class="max-h-[55vh] space-y-2 overflow-y-auto pe-1">
           <div
             v-for="hit in detail.visits"
@@ -253,8 +332,17 @@ const showDayColumn = computed(() => range.value !== 'daily')
             <div class="min-w-0">
               <p class="truncate text-sm font-medium text-ink">{{ hit.label }}</p>
               <p class="mt-0.5 truncate text-[11px] text-ink-muted dir-ltr">{{ hit.path }}</p>
-              <p v-if="showDayColumn" class="mt-1 text-[11px] text-ink-muted">
-                {{ formatDayLabel(hit.day) }}
+              <p class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-muted">
+                <span
+                  class="rounded-lg bg-white px-1.5 py-0.5 ring-1 ring-mist/80"
+                >{{ hit.deviceLabel || 'نامشخص' }}</span>
+                <span
+                  class="rounded-lg bg-white px-1.5 py-0.5 ring-1 ring-mist/80"
+                >{{ hit.os || 'نامشخص' }}</span>
+                <span
+                  class="rounded-lg bg-white px-1.5 py-0.5 ring-1 ring-mist/80"
+                >{{ hit.browserLabel || hit.browser || 'نامشخص' }}</span>
+                <span v-if="showDayColumn">{{ formatDayLabel(hit.day) }}</span>
               </p>
             </div>
             <p class="shrink-0 tabular-nums text-sm font-bold text-green-deep dir-ltr">

@@ -10,6 +10,7 @@ const isHovered = ref(false)
 const isVisible = ref(true)
 const reducedMotion = ref(false)
 const touchStartX = ref<number | null>(null)
+const canPlayHeroVideo = ref(false)
 let timer: ReturnType<typeof setInterval> | null = null
 
 // SSR-load so hero H1/media exist in first HTML for crawlers & LCP.
@@ -21,10 +22,6 @@ await useAsyncData('home-banners', async () => {
 const slides = computed(() => bannerDS.getVisibleItems)
 const loading = computed(() => bannerDS.getLoading)
 const active = computed(() => slides.value[activeIndex.value] ?? null)
-const nextSlide = computed(() => {
-  if (slides.value.length < 2) return null
-  return slides.value[(activeIndex.value + 1) % slides.value.length] ?? null
-})
 const showBannerTitle = computed(() => {
   const title = active.value?.displayTitle?.trim()
   if (!title) return false
@@ -95,6 +92,14 @@ onMounted(() => {
   if (import.meta.client) {
     reducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     document.addEventListener('visibilitychange', onVisibility)
+    const enableVideo = () => {
+      if (!reducedMotion.value) canPlayHeroVideo.value = true
+    }
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(enableVideo, { timeout: 1800 })
+    } else {
+      window.setTimeout(enableVideo, 1200)
+    }
   }
   if (slides.value.length) startAutoplay()
   else {
@@ -139,7 +144,7 @@ watch(
       <template v-else-if="active">
         <Transition name="banner-cross">
           <video
-            v-if="isVideoMedia(active.image)"
+            v-if="isVideoMedia(active.image) && canPlayHeroVideo"
             :key="`v-${active.id}`"
             class="absolute inset-0 size-full object-cover"
             :src="mediaSrc(active.image)"
@@ -147,15 +152,15 @@ watch(
             muted
             loop
             playsinline
-            preload="auto"
+            preload="metadata"
           />
           <img
             v-else
             :key="`i-${active.id}`"
-            :src="mediaSrc(active.image)"
+            :src="isVideoMedia(active.image) ? '/clinic/01-reception.jpg' : mediaSrc(active.image)"
             :alt="active.title"
             class="absolute inset-0 size-full object-cover"
-            :class="isMotionMedia(active.image) ? '' : 'banner-kenburns'"
+            :class="isMotionMedia(active.image) || isVideoMedia(active.image) ? '' : 'banner-kenburns'"
             width="1920"
             height="1080"
             decoding="async"
@@ -163,25 +168,6 @@ watch(
             loading="eager"
           >
         </Transition>
-        <!-- Prefetch next media -->
-        <video
-          v-if="nextSlide && isVideoMedia(nextSlide.image)"
-          :src="mediaSrc(nextSlide.image)"
-          class="pointer-events-none absolute size-0 opacity-0"
-          muted
-          preload="auto"
-          aria-hidden="true"
-        />
-        <img
-          v-else-if="nextSlide"
-          :src="mediaSrc(nextSlide.image)"
-          alt=""
-          class="pointer-events-none absolute size-0 opacity-0"
-          width="1"
-          height="1"
-          decoding="async"
-          aria-hidden="true"
-        >
       </template>
       <div
         v-else

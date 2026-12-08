@@ -6,7 +6,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <div class="min-h-screen bg-surface text-ink" dir="rtl" lang="fa">
+  <div class="min-h-dvh bg-transparent text-ink" dir="rtl" lang="fa">
     <slot />
   </div>
 </template>

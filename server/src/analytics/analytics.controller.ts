@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Query, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Query, Post, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { RequirePermission } from '../auth/decorators/require-permission.decorator';
@@ -12,8 +12,11 @@ export class AnalyticsController {
   constructor(private readonly analyticsService: AnalyticsService) {}
 
   @Post('hit')
-  async hit(@Body() dto: TrackViewDto) {
-    const data = await this.analyticsService.track(dto);
+  async hit(
+    @Body() dto: TrackViewDto,
+    @Headers('user-agent') userAgent?: string,
+  ) {
+    const data = await this.analyticsService.track(dto, userAgent);
     return { success: true, message: '', data };
   }
 

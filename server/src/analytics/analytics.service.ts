@@ -9,6 +9,7 @@ import { Service } from '../service/entities/service.entity';
 import { TrackViewDto } from './dto/track-view.dto';
 import { PageView } from './entities/page-view.entity';
 import { PageViewDevice } from './entities/page-view-device.entity';
+import { deviceKindLabel, parseUserAgent } from './utils/user-agent';
 
 const PAGE_LABELS: Record<string, string> = {
   '/': 'خانه',
@@ -52,6 +53,11 @@ export class AnalyticsService implements OnModuleInit {
           path varchar(240) NOT NULL,
           day varchar(10) NOT NULL,
           visitor_key varchar(64) NOT NULL,
+          device_type varchar(24),
+          os_name varchar(64),
+          browser_name varchar(64),
+          browser_version varchar(32),
+          user_agent varchar(512),
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
       `);
@@ -63,6 +69,15 @@ export class AnalyticsService implements OnModuleInit {
         CREATE INDEX IF NOT EXISTS idx_page_view_devices_day
           ON page_view_devices (day);
       `);
+      for (const sql of [
+        `ALTER TABLE page_view_devices ADD COLUMN IF NOT EXISTS device_type varchar(24)`,
+        `ALTER TABLE page_view_devices ADD COLUMN IF NOT EXISTS os_name varchar(64)`,
+        `ALTER TABLE page_view_devices ADD COLUMN IF NOT EXISTS browser_name varchar(64)`,
+        `ALTER TABLE page_view_devices ADD COLUMN IF NOT EXISTS browser_version varchar(32)`,
+        `ALTER TABLE page_view_devices ADD COLUMN IF NOT EXISTS user_agent varchar(512)`,
+      ]) {
+        await this.deviceRepository.query(sql);
+      }
     }
     catch (err) {
       this.logger.warn(
@@ -85,7 +100,7 @@ export class AnalyticsService implements OnModuleInit {
     return path.slice(0, 240) || '/';
   }
 
-  async track(dto: TrackViewDto) {
+  async track(dto: TrackViewDto, userAgentHeader?: string) {
     const path = this.normalizePath(dto.path);
     if (!path) return { tracked: false };
     const day = this.today();
@@ -98,9 +113,19 @@ export class AnalyticsService implements OnModuleInit {
     });
     if (seen) return { tracked: false, duplicate: true };
 
+    const ua = parseUserAgent(userAgentHeader);
     try {
       await this.deviceRepository.save(
-        this.deviceRepository.create({ path, day, visitorKey }),
+        this.deviceRepository.create({
+          path,
+          day,
+          visitorKey,
+          deviceType: ua.device,
+          osName: ua.os,
+          browserName: ua.browser,
+          browserVersion: ua.browserVersion,
+          userAgent: ua.raw,
+        }),
       );
     } catch {
       // Race: unique violation → already counted
@@ -272,6 +297,10 @@ export class AnalyticsService implements OnModuleInit {
 
     const visits = rows.map((row) => {
       const at = row.createdAt instanceof Date ? row.createdAt : new Date(row.createdAt);
+      const device = row.deviceType || 'unknown';
+      const browser = row.browserName || 'نامشخص';
+      const browserVersion = row.browserVersion || '';
+      const os = row.osName || 'نامشخص';
       return {
         id: row.id,
         path: row.path,
@@ -280,6 +309,12 @@ export class AnalyticsService implements OnModuleInit {
         at: at.toISOString(),
         time: timeFmt.format(at),
         timeShort: timeShortFmt.format(at),
+        device,
+        deviceLabel: deviceKindLabel(device),
+        os,
+        browser,
+        browserVersion,
+        browserLabel: browserVersion ? `${browser} ${browserVersion}` : browser,
       };
     });
 
@@ -290,7 +325,30 @@ export class AnalyticsService implements OnModuleInit {
       to,
       label,
       total: visits.length,
+      breakdown: this.clientBreakdown(rows),
       visits,
+    };
+  }
+
+  private clientBreakdown(rows: PageViewDevice[]) {
+    const countMap = (pick: (row: PageViewDevice) => string) => {
+      const map = new Map<string, number>();
+      for (const row of rows) {
+        const key = pick(row);
+        map.set(key, (map.get(key) ?? 0) + 1);
+      }
+      return [...map.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([key, count]) => ({ key, count }));
+    };
+
+    return {
+      devices: countMap((row) => deviceKindLabel(row.deviceType || 'unknown')),
+      os: countMap((row) => row.osName || 'نامشخص'),
+      browsers: countMap((row) => {
+        const name = row.browserName || 'نامشخص';
+        return row.browserVersion ? `${name} ${row.browserVersion.split('.')[0]}` : name;
+      }),
     };
   }
 
@@ -357,6 +415,22 @@ export class AnalyticsService implements OnModuleInit {
     const changePercent =
       prevVisits === 0 ? (visits > 0 ? 100 : 0) : ((visits - prevVisits) / prevVisits) * 100;
 
+    const firstBucket = this.bucketBounds(buckets[0] || this.today(), range);
+    const lastBucket = this.bucketBounds(
+      buckets[buckets.length - 1] || this.today(),
+      range,
+    );
+    const deviceRows = await this.deviceRepository
+      .createQueryBuilder('d')
+      .where('d.day >= :from AND d.day <= :to', {
+        from: firstBucket.from,
+        to: lastBucket.to,
+      })
+      .getMany();
+    const periodDevices = deviceRows.filter((row) =>
+      bucketSet.has(this.bucketKey(row.day, range)),
+    );
+
     return {
       range,
       totals: {
@@ -379,6 +453,7 @@ export class AnalyticsService implements OnModuleInit {
           label: this.labelFor(path, labels),
           visits: count,
         })),
+      breakdown: this.clientBreakdown(periodDevices),
       note: 'هر دستگاه در هر صفحه، حداکثر یک‌بار در روز شمارش می‌شود.',
     };
   }

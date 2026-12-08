@@ -12,7 +12,6 @@ const columns = [
       { label: 'خانه', to: '/' },
       { label: 'کلینیک ما', to: '/clinic' },
       { label: 'درباره ما', to: '/about' },
-      { label: 'راهنماها', to: '/guides' },
       { label: 'نمونه کارها', to: '/portfolio' },
     ],
   },
@@ -20,6 +19,9 @@ const columns = [
     title: 'خدمات',
     links: [
       { label: 'دندان پزشکی دیجیتال', to: '/practice-areas' },
+      { label: 'دندان پزشکی کرج', to: '/karaj' },
+      { label: 'ایمپلنت دیجیتال کرج', to: '/karaj/implant-digital' },
+      { label: 'لمینت دندان کرج', to: '/karaj/laminate' },
       { label: 'مقالات ایمپلنت و لمینت', to: '/articles' },
       { label: 'رزرو نوبت', to: '/consultation' },
       { label: 'تماس با ما', to: '/contact' },

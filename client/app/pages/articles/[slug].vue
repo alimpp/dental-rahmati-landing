@@ -217,27 +217,6 @@ useSchemaOrg([
                 </li>
               </ol>
 
-              <figure
-                v-else-if="section.type === 'image' && section.src"
-                class="reveal-item reveal-item-scale mt-6 overflow-hidden rounded-[1.25rem]"
-                :style="{ '--reveal-i': 2 }"
-              >
-                <img
-                  :src="mediaSrc(section.src)"
-                  :alt="section.alt || article.title"
-                  class="w-full object-cover"
-                  width="1200"
-                  height="720"
-                  loading="lazy"
-                >
-                <figcaption
-                  v-if="section.caption"
-                  class="bg-mist px-5 py-3 text-sm text-ink-muted"
-                >
-                  {{ section.caption }}
-                </figcaption>
-              </figure>
-
               <ul
                 v-else-if="section.type === 'links' && section.links?.length"
                 class="mt-5 space-y-2"

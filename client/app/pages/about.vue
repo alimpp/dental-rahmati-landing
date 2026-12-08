@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import HomeAboutSection from '~/components/home/AboutSection.vue'
-import GuidesPreview from '~/modules/guide/components/GuidesPreview.vue'
 import { aboutProfile } from '~/data/about-profile'
 import { SEO_PAGES } from '~/data/seo'
 import { siteContact } from '~/data/site-contact'
@@ -61,9 +60,6 @@ useSchemaOrg([
   <div class="bg-surface">
     <SiteReveal variant="tilt">
       <HomeAboutSection full />
-    </SiteReveal>
-    <SiteReveal variant="zoom" delay="40ms">
-      <GuidesPreview />
     </SiteReveal>
   </div>
 </template>

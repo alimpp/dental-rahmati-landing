@@ -38,7 +38,9 @@ export class ArticleModel implements TArticle {
     this.category = data?.category?.trim() || ''
     this.author = data?.author?.trim() || 'دکتر امیر رحمتی'
     this.coverImage = data?.coverImage?.trim() || '/services/hero.jpg'
-    this.sections = Array.isArray(data?.sections) ? data.sections : null
+    this.sections = Array.isArray(data?.sections)
+      ? data.sections.filter((section) => section?.type !== 'image')
+      : null
     this.seoTitle = data?.seoTitle?.trim() || null
     this.seoDescription = data?.seoDescription?.trim() || null
     this.seoKeywords = data?.seoKeywords?.trim() || null

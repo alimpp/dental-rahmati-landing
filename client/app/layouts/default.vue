@@ -67,6 +67,10 @@ useSchemaOrg([
     areaServed: [
       { '@type': 'City', name: 'کرج' },
       { '@type': 'AdministrativeArea', name: 'البرز' },
+      { '@type': 'Place', name: 'جهانشهر' },
+      { '@type': 'Place', name: 'مهرشهر' },
+      { '@type': 'Place', name: 'گوهردشت' },
+      { '@type': 'Place', name: 'عظیمیه' },
     ],
     employee: {
       '@type': 'Person',
@@ -92,10 +96,14 @@ useSchemaOrg([
     },
     knowsAbout: [
       'دندان پزشکی دیجیتال',
+      'دندان پزشکی دیجیتال کرج',
       'ایمپلنت دیجیتال',
+      'ایمپلنت دیجیتال کرج',
+      'لمینت دندان کرج',
+      'کامپوزیت ونیر کرج',
+      'طراحی لبخند دیجیتال',
       'لمینت',
       'کامپوزیت',
-      'طراحی لبخند دیجیتال',
     ],
   },
 ])

@@ -64,7 +64,7 @@ onMounted(() => {
           <img
             :src="mediaSrc(lead.coverSrc)"
             :alt="lead.title"
-            class="absolute inset-0 size-full object-cover object-center transition duration-700 group-hover:scale-[1.05]"
+            class="service-card-media absolute left-1/2 top-1/2 max-w-none -translate-x-1/2 -translate-y-1/2 object-cover transition duration-700 group-hover:scale-[1.06]"
             width="900"
             height="1100"
           >
@@ -92,7 +92,7 @@ onMounted(() => {
               <img
                 :src="mediaSrc(item.coverSrc)"
                 :alt="item.title"
-                class="absolute inset-0 size-full object-cover object-center transition duration-700 group-hover:scale-[1.05]"
+                class="service-card-media absolute left-1/2 top-1/2 max-w-none -translate-x-1/2 -translate-y-1/2 object-cover transition duration-700 group-hover:scale-[1.06]"
                 width="640"
                 height="480"
                 loading="lazy"

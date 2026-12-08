@@ -66,6 +66,12 @@ useSchemaOrg([
                 رزرو نوبت
               </NuxtLink>
               <NuxtLink
+                to="/karaj"
+                class="rounded-2xl px-4 py-2 text-sm font-medium text-ink ring-1 ring-mist-deep transition hover:bg-panel"
+              >
+                صفحات کرج
+              </NuxtLink>
+              <NuxtLink
                 to="/articles"
                 class="rounded-2xl px-4 py-2 text-sm font-medium text-ink ring-1 ring-mist-deep transition hover:bg-panel"
               >
@@ -138,7 +144,7 @@ useSchemaOrg([
             <img
               :src="mediaSrc(lead.coverSrc)"
               :alt="lead.title"
-              class="absolute inset-0 size-full object-cover object-center transition duration-700 group-hover:scale-[1.04]"
+              class="service-card-media absolute left-1/2 top-1/2 max-w-none -translate-x-1/2 -translate-y-1/2 object-cover transition duration-700 group-hover:scale-[1.06]"
               width="1200"
               height="700"
             >
@@ -173,7 +179,7 @@ useSchemaOrg([
                 <img
                   :src="mediaSrc(item.coverSrc)"
                   :alt="item.title"
-                  class="absolute inset-0 size-full object-cover object-center transition duration-700 group-hover:scale-[1.05]"
+                  class="service-card-media absolute left-1/2 top-1/2 max-w-none -translate-x-1/2 -translate-y-1/2 object-cover transition duration-700 group-hover:scale-[1.06]"
                   width="800"
                   height="560"
                   loading="lazy"
@@ -221,10 +227,10 @@ useSchemaOrg([
                 رزرو نوبت
               </NuxtLink>
               <NuxtLink
-                to="/guides"
+                to="/articles"
                 class="inline-flex rounded-2xl px-5 py-3 text-sm font-medium text-on-band ring-1 ring-white/25 transition hover:bg-white/10"
               >
-                راهنماها
+                مقالات
               </NuxtLink>
             </div>
           </div>

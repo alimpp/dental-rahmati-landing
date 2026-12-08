@@ -425,6 +425,14 @@ textarea:disabled,
   transform: scale(1.04);
 }
 
+/* Overscale so transparent/empty PNG edges don't leave gaps in service cards */
+.service-card-media {
+  width: 140%;
+  height: 140%;
+  min-width: 140%;
+  min-height: 140%;
+}
+
 .home-slide-enter-active,
 .home-slide-leave-active {
   transition: opacity 0.4s ease, transform 0.4s ease;

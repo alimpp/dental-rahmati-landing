@@ -29,6 +29,11 @@ const gridItems = computed(() => {
   if (lead.value) return items.value.slice(1)
   return items.value
 })
+/** Magazine panel: clinic/equipment shot only — no people portraits. */
+const magazineCover = computed(() => '/articles/covers/a08-digital.jpg')
+const magazineTitle = computed(
+  () => lead.value?.title || items.value[0]?.title || 'از پیشگیری تا درمان و زیبایی',
+)
 
 function listQuery(nextPage = page.value, nextCategory = category.value) {
   return {
@@ -144,16 +149,18 @@ usePageSeo({
           <div class="relative lg:col-span-5">
             <div class="relative overflow-hidden rounded-[1.75rem] bg-band ring-1 ring-mist-deep">
               <img
-                src="/images/articles-bg.jpg"
-                alt="مقالات دندان پزشکی دیجیتال، ایمپلنت و لمینت — دکتر امیر رحمتی کرج"
-                class="aspect-[16/11] size-full object-cover opacity-75 sm:aspect-[5/4]"
+                :src="mediaSrc(magazineCover)"
+                :alt="magazineTitle"
+                class="aspect-[16/11] size-full object-cover opacity-80 sm:aspect-[5/4]"
                 width="720"
                 height="580"
               >
-              <div class="absolute inset-0 bg-gradient-to-t from-band via-band/35 to-transparent" />
+              <div class="absolute inset-0 bg-gradient-to-t from-band via-band/40 to-transparent" />
               <div class="absolute inset-x-0 bottom-0 space-y-2 p-5 sm:p-6">
                 <p class="text-[11px] tracking-[0.18em] text-gold">مجله دکتر امیر رحمتی</p>
-                <p class="text-lg font-semibold text-on-band">از پیشگیری تا درمان و زیبایی</p>
+                <p class="line-clamp-2 text-lg font-semibold text-on-band">
+                  {{ magazineTitle }}
+                </p>
                 <p class="max-w-sm text-sm leading-7 text-on-band/70">
                   قبل از نوبت بخوانید؛ در جلسه با آمادگی بیشتر تصمیم بگیرید.
                 </p>

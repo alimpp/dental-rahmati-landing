@@ -155,10 +155,10 @@ useSchemaOrg([
                   رزرو نوبت
                 </NuxtLink>
                 <NuxtLink
-                  to="/guides"
+                  to="/articles"
                   class="inline-flex rounded-2xl bg-panel px-5 py-3 text-sm font-medium text-ink ring-1 ring-mist-deep transition hover:bg-mist"
                 >
-                  راهنماهای مرتبط
+                  مقالات مرتبط
                 </NuxtLink>
               </div>
             </SiteReveal>
@@ -437,7 +437,7 @@ useSchemaOrg([
             مقالات مرتبط با {{ service.title }}
           </p>
           <h2 class="mt-3 text-2xl font-bold text-ink">
-            راهنماهای کاربردی برای تصمیم بهتر
+            مقالات کاربردی برای تصمیم بهتر
           </h2>
           <div class="mt-6 grid gap-4 md:grid-cols-3">
             <NuxtLink
